@@ -84,6 +84,40 @@ async def get_status_checks():
     
     return status_checks
 
+@api_router.post("/generate-speech", response_model=GenerateSpeechResponse)
+async def generate_speech(request: GenerateSpeechRequest):
+    try:
+        # Generate speech using OpenAI TTS
+        response = await openai_client.audio.speech.create(
+            model="tts-1-hd",  # High quality model
+            voice=request.voice,
+            input=request.text,
+            speed=request.speed
+        )
+        
+        # Generate unique filename
+        audio_filename = f"{uuid.uuid4()}.mp3"
+        audio_path = AUDIO_DIR / audio_filename
+        
+        # Save audio file
+        audio_path.write_bytes(response.content)
+        
+        # Return URL to access the audio file
+        audio_url = f"/api/audio/{audio_filename}"
+        
+        return GenerateSpeechResponse(audio_url=audio_url)
+        
+    except Exception as e:
+        logger.error(f"Error generating speech: {str(e)}")
+        raise HTTPException(status_code=500, detail=f"Error generando audio: {str(e)}")
+
+@api_router.get("/audio/{filename}")
+async def get_audio_file(filename: str):
+    audio_path = AUDIO_DIR / filename
+    if not audio_path.exists():
+        raise HTTPException(status_code=404, detail="Archivo de audio no encontrado")
+    return FileResponse(audio_path, media_type="audio/mpeg")
+
 # Include the router in the main app
 app.include_router(api_router)
 
