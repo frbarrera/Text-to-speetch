@@ -6,7 +6,10 @@ import { Card } from '../components/ui/card';
 import { Slider } from '../components/ui/slider';
 import { Volume2, Download, Loader2 } from 'lucide-react';
 import { useToast } from '../hooks/use-toast';
-import { mockGenerateSpeech } from '../utils/mock';
+import axios from 'axios';
+
+const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
+const API = `${BACKEND_URL}/api`;
 
 const Home = () => {
   const [text, setText] = useState('');
@@ -29,9 +32,13 @@ const Home = () => {
 
     setLoading(true);
     try {
-      // Mock call - will be replaced with real API
-      const audio = await mockGenerateSpeech(text, voice, speed[0]);
-      setAudioUrl(audio.url);
+      const response = await axios.post(`${API}/generate-speech`, {
+        text: text,
+        voice: voice,
+        speed: speed[0]
+      });
+      
+      setAudioUrl(`${BACKEND_URL}${response.data.audio_url}`);
       
       toast({
         title: 'Audio generado',
@@ -40,7 +47,7 @@ const Home = () => {
     } catch (error) {
       toast({
         title: 'Error',
-        description: 'No se pudo generar el audio',
+        description: error.response?.data?.detail || 'No se pudo generar el audio',
         variant: 'destructive'
       });
     } finally {
