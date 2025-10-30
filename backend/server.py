@@ -22,17 +22,9 @@ mongo_url = os.environ['MONGO_URL']
 client = AsyncIOMotorClient(mongo_url)
 db = client[os.environ['DB_NAME']]
 
-# OpenAI client with Emergent proxy
-emergent_llm_key = os.environ.get('EMERGENT_LLM_KEY')
-if emergent_llm_key and emergent_llm_key.startswith('sk-emergent-'):
-    # Use Emergent proxy for universal key
-    openai_client = AsyncOpenAI(
-        api_key=emergent_llm_key,
-        base_url="https://integrations.emergentagent.com/llm/v1"
-    )
-else:
-    # Use standard OpenAI
-    openai_client = AsyncOpenAI(api_key=emergent_llm_key)
+# Google Cloud TTS client
+os.environ['GOOGLE_API_KEY'] = os.environ.get('GOOGLE_CLOUD_API_KEY')
+tts_client = texttospeech.TextToSpeechClient()
 
 # Create audio directory if it doesn't exist
 AUDIO_DIR = ROOT_DIR / 'audio_files'
