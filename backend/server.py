@@ -11,7 +11,7 @@ from pydantic import BaseModel, Field, ConfigDict
 from typing import List
 import uuid
 from datetime import datetime, timezone
-from openai import AsyncOpenAI
+from google.cloud import texttospeech
 
 
 ROOT_DIR = Path(__file__).parent
