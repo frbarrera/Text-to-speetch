@@ -88,12 +88,39 @@ async def get_status_checks():
 @api_router.post("/generate-speech", response_model=GenerateSpeechResponse)
 async def generate_speech(request: GenerateSpeechRequest):
     try:
-        # Generate speech using OpenAI TTS
-        response = await openai_client.audio.speech.create(
-            model="tts-1-hd",  # High quality model
-            voice=request.voice,
-            input=request.text,
-            speed=request.speed
+        # Map voice names to Google Cloud voices (Chilean Spanish)
+        voice_map = {
+            'alloy': ('es-CL-Standard-A', texttospeech.SsmlVoiceGender.FEMALE),
+            'echo': ('es-US-Standard-B', texttospeech.SsmlVoiceGender.MALE),
+            'fable': ('es-CL-Standard-A', texttospeech.SsmlVoiceGender.FEMALE),
+            'onyx': ('es-US-Standard-B', texttospeech.SsmlVoiceGender.MALE),
+            'nova': ('es-CL-Standard-A', texttospeech.SsmlVoiceGender.FEMALE),
+            'shimmer': ('es-CL-Standard-A', texttospeech.SsmlVoiceGender.FEMALE)
+        }
+        
+        voice_name, gender = voice_map.get(request.voice, ('es-CL-Standard-A', texttospeech.SsmlVoiceGender.FEMALE))
+        
+        # Set the text input to be synthesized
+        synthesis_input = texttospeech.SynthesisInput(text=request.text)
+        
+        # Build the voice request
+        voice = texttospeech.VoiceSelectionParams(
+            language_code='es-CL',  # Chilean Spanish
+            name=voice_name,
+            ssml_gender=gender
+        )
+        
+        # Select the type of audio file
+        audio_config = texttospeech.AudioConfig(
+            audio_encoding=texttospeech.AudioEncoding.MP3,
+            speaking_rate=request.speed
+        )
+        
+        # Perform the text-to-speech request
+        response = tts_client.synthesize_speech(
+            input=synthesis_input,
+            voice=voice,
+            audio_config=audio_config
         )
         
         # Generate unique filename
@@ -101,7 +128,8 @@ async def generate_speech(request: GenerateSpeechRequest):
         audio_path = AUDIO_DIR / audio_filename
         
         # Save audio file
-        audio_path.write_bytes(response.content)
+        with open(audio_path, 'wb') as out:
+            out.write(response.audio_content)
         
         # Return URL to access the audio file
         audio_url = f"/api/audio/{audio_filename}"
